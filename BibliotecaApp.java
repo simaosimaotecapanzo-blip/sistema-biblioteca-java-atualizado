@@ -1,12 +1,10 @@
 import java.util.ArrayList;
 import java.util.Scanner;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.time.LocalDate;
 
 public class BibliotecaApp {
 
-    // ==================== CLASSE LIVRO ====================
-
+    // ==================== LIVRO ====================
     static class Livro {
 
         String titulo;
@@ -15,374 +13,282 @@ public class BibliotecaApp {
 
         boolean disponivel = true;
 
-        LocalDateTime dataEmprestimo;
-        LocalDateTime dataDevolucao;
+        String alunoEmprestimo;
+        LocalDate dataEmprestimo;
+        LocalDate dataDevolucao;
+
+        static final int DIAS_EMPRESTIMO = 7;
 
         Livro(String titulo, String autor, String isbn) {
-
             this.titulo = titulo;
             this.autor = autor;
             this.isbn = isbn;
         }
 
-        void emprestar() {
+        void emprestar(String aluno) {
 
             disponivel = false;
+            alunoEmprestimo = aluno;
 
-            dataEmprestimo = LocalDateTime.now();
+            dataEmprestimo = LocalDate.now();
+            dataDevolucao = dataEmprestimo.plusDays(DIAS_EMPRESTIMO);
         }
 
         void devolver() {
 
             disponivel = true;
-
-            dataDevolucao = LocalDateTime.now();
+            alunoEmprestimo = null;
+            dataEmprestimo = null;
+            dataDevolucao = null;
         }
 
-        String mostrarInfo() {
+        boolean atrasado() {
+            return dataDevolucao != null && LocalDate.now().isAfter(dataDevolucao);
+        }
 
-            DateTimeFormatter formato =
-                    DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
-
-            String emprestimo = "Nenhum";
-            String devolucao = "Nenhuma";
-
-            if (dataEmprestimo != null) {
-
-                emprestimo =
-                        dataEmprestimo.format(formato);
-            }
-
-            if (dataDevolucao != null) {
-
-                devolucao =
-                        dataDevolucao.format(formato);
-            }
+        String info() {
 
             return "\nTítulo: " + titulo +
                     "\nAutor: " + autor +
                     "\nISBN: " + isbn +
-                    "\nDisponível: " +
-                    (disponivel ? "Sim" : "Não") +
-                    "\nData empréstimo: " +
-                    emprestimo +
-                    "\nData devolução: " +
-                    devolucao;
+                    "\nDisponível: " + (disponivel ? "Sim" : "Não") +
+                    "\nAluno: " + (alunoEmprestimo == null ? "-" : alunoEmprestimo) +
+                    "\nEmpréstimo: " + (dataEmprestimo == null ? "-" : dataEmprestimo) +
+                    "\nDevolução: " + (dataDevolucao == null ? "-" : dataDevolucao) +
+                    "\nStatus: " + (atrasado() ? "ATRASADO" : "OK");
         }
     }
 
-    // ==================== CLASSE ALUNO ====================
-
+    // ==================== ALUNO ====================
     static class Aluno {
 
         String nome;
+        String bi;
 
-        ArrayList<Livro> livrosEmprestados =
-                new ArrayList<>();
+        ArrayList<Livro> livros = new ArrayList<>();
 
-        Aluno(String nome) {
-
+        Aluno(String nome, String bi) {
             this.nome = nome;
+            this.bi = bi;
         }
 
-        void emprestarLivro(Livro livro) {
+        void adicionarLivro(Livro l) {
+            livros.add(l);
+        }
 
-            if (livro.disponivel) {
-
-                livro.emprestar();
-
-                livrosEmprestados.add(livro);
-
-                System.out.println(
-                        "\nLivro emprestado com sucesso!"
-                );
-
+        void devolverLivro(Livro l) {
+            if (livros.contains(l)) {
+                l.devolver();
+                livros.remove(l);
+                System.out.println(" Livro devolvido com sucesso!");
             } else {
-
-                System.out.println(
-                        "\nLivro indisponível."
-                );
+                System.out.println("Este livro não pertence ao aluno.");
             }
         }
 
-        void devolverLivro(Livro livro) {
+        void mostrarLivros() {
 
-            if (livrosEmprestados.contains(livro)) {
+            System.out.println("\n===== LIVROS DE " + nome + " =====");
 
-                livro.devolver();
-
-                livrosEmprestados.remove(livro);
-
-                System.out.println(
-                        "\nLivro devolvido com sucesso!"
-                );
-
-            } else {
-
-                System.out.println(
-                        "\nEste livro não está com o aluno."
-                );
+            if (livros.isEmpty()) {
+                System.out.println("Nenhum livro emprestado.");
+                return;
             }
-        }
 
-        void mostrarEmprestimos() {
-
-            System.out.println(
-                    "\n===== LIVROS EMPRESTADOS ====="
-            );
-
-            if (livrosEmprestados.isEmpty()) {
-
-                System.out.println(
-                        "Nenhum livro emprestado."
-                );
-
-            } else {
-
-                for (Livro livro : livrosEmprestados) {
-
-                    System.out.println(
-                            "- " + livro.titulo
-                    );
-                }
+            for (Livro l : livros) {
+                System.out.println("- " + l.titulo);
             }
         }
     }
 
-    // ==================== MAIN ====================
+    // ==================== PROCURAR ALUNO ====================
+    static Aluno encontrarAluno(ArrayList<Aluno> alunos, String nome, String bi) {
 
+        for (Aluno a : alunos) {
+            if (a.nome.equalsIgnoreCase(nome) && a.bi.equals(bi)) {
+                return a;
+            }
+        }
+
+        return null;
+    }
+
+    // ==================== MAIN ====================
     public static void main(String[] args) {
 
-        Scanner entrada = new Scanner(System.in);
+        Scanner sc = new Scanner(System.in);
 
-        ArrayList<Livro> livros =
-                new ArrayList<>();
+        ArrayList<Livro> livros = new ArrayList<>();
+        ArrayList<Aluno> alunos = new ArrayList<>();
 
-        // ==================== 20 LIVROS ====================
+        // ===== LIVROS =====
+        livros.add(new Livro("Java Básico", "Ana Silva", "111"));
+        livros.add(new Livro("POO em Java", "Carlos Souza", "222"));
+        livros.add(new Livro("Redes de Computadores", "Pedro Lima", "333"));
+        livros.add(new Livro("Cibersegurança", "Lucas Mendes", "444"));
+        livros.add(new Livro("Banco de Dados", "Maria Costa", "555"));
 
-        livros.add(new Livro("Java Básico", "Ana Silva", "9781111111111"));
-        livros.add(new Livro("POO em Java", "Carlos Souza", "9782222222222"));
-        livros.add(new Livro("Banco de Dados", "Maria Costa", "9783333333333"));
-        livros.add(new Livro("Redes de Computadores", "Pedro Lima", "9784444444444"));
-        livros.add(new Livro("Cibersegurança", "Lucas Mendes", "9785555555555"));
-        livros.add(new Livro("HTML e CSS", "Paulo Martins", "9786666666666"));
-        livros.add(new Livro("JavaScript Moderno", "Fernanda Alves", "9787777777777"));
-        livros.add(new Livro("Python para Iniciantes", "Joana Dias", "9788888888888"));
-        livros.add(new Livro("Algoritmos", "Ricardo Melo", "9789999999999"));
-        livros.add(new Livro("Estruturas de Dados", "Bruno Rocha", "9781010101010"));
-        livros.add(new Livro("Linux Completo", "David Santos", "9781212121212"));
-        livros.add(new Livro("Inteligência Artificial", "Marta Silva", "9781313131313"));
-        livros.add(new Livro("Machine Learning", "André Costa", "9781414141414"));
-        livros.add(new Livro("Sistemas Operativos", "João Pedro", "9781515151515"));
-        livros.add(new Livro("Cloud Computing", "Mateus Lima", "9781616161616"));
-        livros.add(new Livro("Programação Web", "Patrícia Gomes", "9781717171717"));
-        livros.add(new Livro("Engenharia de Software", "Samuel Dias", "9781818181818"));
-        livros.add(new Livro("Programação em C", "José Manuel", "9781919191919"));
-        livros.add(new Livro("Desenvolvimento Mobile", "Daniel Rocha", "9782020202020"));
-        livros.add(new Livro("Git e GitHub", "Helena Martins", "9782121212121"));
-
-        // ==================== ALUNO ====================
-
-        Aluno aluno =
-                new Aluno("Simão Panzo");
-
-        int opcao;
+        int op;
 
         do {
 
             System.out.println("\n========== BIBLIOTECA ==========");
-            System.out.println("1 - Ver todos os livros");
-            System.out.println("2 - Emprestar livro");
-            System.out.println("3 - Devolver livro");
-            System.out.println("4 - Ver livros emprestados");
-            System.out.println("5 - Estatísticas");
+            System.out.println("1 - Ver livros");
+            System.out.println("2 - Cadastrar aluno");
+            System.out.println("3 - Emprestar livro");
+            System.out.println("4 - Devolver livro");
+            System.out.println("5 - Ver alunos");
             System.out.println("6 - Procurar livro");
+            System.out.println("7 - Estatísticas");
             System.out.println("0 - Sair");
 
-            System.out.print("\nEscolha: ");
-            opcao = entrada.nextInt();
+            System.out.print("Escolha: ");
+            op = sc.nextInt();
+            sc.nextLine();
 
-            switch (opcao) {
+            switch (op) {
 
-                // ==================== MOSTRAR LIVROS ====================
-
+                // ===== LIVROS =====
                 case 1:
-
-                    System.out.println(
-                            "\n===== LISTA DE LIVROS ====="
-                    );
-
                     for (int i = 0; i < livros.size(); i++) {
-
-                        System.out.println(
-                                "\nCódigo: " + i
-                        );
-
-                        System.out.println(
-                                livros.get(i).mostrarInfo()
-                        );
+                        System.out.println("\nCódigo: " + i);
+                        System.out.println(livros.get(i).info());
                     }
-
                     break;
 
-                // ==================== EMPRESTAR ====================
-
+                // ===== CADASTRAR ALUNO =====
                 case 2:
 
-                    System.out.print(
-                            "\nDigite o código do livro: "
-                    );
+                    System.out.print("Nome do aluno: ");
+                    String nome = sc.nextLine();
 
-                    int codigoEmprestar =
-                            entrada.nextInt();
+                    System.out.print("BI do aluno: ");
+                    String bi = sc.nextLine();
 
-                    if (codigoEmprestar >= 0 &&
-                            codigoEmprestar < livros.size()) {
+                    alunos.add(new Aluno(nome, bi));
 
-                        aluno.emprestarLivro(
-                                livros.get(codigoEmprestar)
-                        );
-
-                    } else {
-
-                        System.out.println(
-                                "\nCódigo inválido."
-                        );
-                    }
-
+                    System.out.println("Aluno cadastrado com sucesso!");
                     break;
 
-                // ==================== DEVOLVER ====================
-
+                // ===== EMPRESTAR =====
                 case 3:
 
-                    System.out.print(
-                            "\nDigite o código do livro: "
-                    );
+                    System.out.print("Código do livro: ");
+                    int c = sc.nextInt();
+                    sc.nextLine();
 
-                    int codigoDevolver =
-                            entrada.nextInt();
+                    if (c < 0 || c >= livros.size()) {
+                        System.out.println(" Código inválido!");
+                        break;
+                    }
 
-                    if (codigoDevolver >= 0 &&
-                            codigoDevolver < livros.size()) {
+                    System.out.print("Nome do aluno: ");
+                    String nAluno = sc.nextLine();
 
-                        aluno.devolverLivro(
-                                livros.get(codigoDevolver)
-                        );
+                    System.out.print("BI do aluno: ");
+                    String biAluno = sc.nextLine();
+
+                    Aluno aluno = encontrarAluno(alunos, nAluno, biAluno);
+
+                    if (aluno == null) {
+                        System.out.println("Aluno não encontrado!");
+                        break;
+                    }
+
+                    Livro l = livros.get(c);
+
+                    if (l.disponivel) {
+
+                        l.emprestar(aluno.nome);
+                        aluno.adicionarLivro(l);
+
+                        System.out.println("✔ Empréstimo realizado!");
+                        System.out.println(" Devolução prevista: " + l.dataDevolucao);
 
                     } else {
-
-                        System.out.println(
-                                "\nCódigo inválido."
-                        );
+                        System.out.println("Livro indisponível!");
                     }
 
                     break;
 
-                // ==================== VER EMPRESTADOS ====================
-
+                // ===== DEVOLVER =====
                 case 4:
 
-                    aluno.mostrarEmprestimos();
+                    System.out.print("Código do livro: ");
+                    int cd = sc.nextInt();
+
+                    if (cd >= 0 && cd < livros.size()) {
+
+                        Livro livro = livros.get(cd);
+
+                        for (Aluno a : alunos) {
+                            a.devolverLivro(livro);
+                        }
+
+                    } else {
+                        System.out.println("Código inválido!");
+                    }
 
                     break;
 
-                // ==================== ESTATÍSTICAS ====================
-
+                // ===== VER ALUNOS =====
                 case 5:
 
-                    int disponiveis = 0;
-                    int emprestados = 0;
-
-                    for (Livro livro : livros) {
-
-                        if (livro.disponivel) {
-
-                            disponiveis++;
-
-                        } else {
-
-                            emprestados++;
-                        }
+                    for (Aluno a : alunos) {
+                        System.out.println("\nAluno: " + a.nome + " | BI: " + a.bi);
+                        a.mostrarLivros();
                     }
-
-                    System.out.println(
-                            "\n===== ESTATÍSTICAS ====="
-                    );
-
-                    System.out.println(
-                            "Total de livros: "
-                                    + livros.size()
-                    );
-
-                    System.out.println(
-                            "Livros disponíveis: "
-                                    + disponiveis
-                    );
-
-                    System.out.println(
-                            "Livros emprestados: "
-                                    + emprestados
-                    );
 
                     break;
 
-                // ==================== PROCURAR LIVRO ====================
-
+                // ===== PROCURAR LIVRO =====
                 case 6:
 
-                    entrada.nextLine();
+                    System.out.print("Nome do livro: ");
+                    String p = sc.nextLine();
 
-                    System.out.print(
-                            "\nDigite o nome do livro: "
-                    );
+                    boolean found = false;
 
-                    String procura =
-                            entrada.nextLine();
-
-                    boolean encontrado = false;
-
-                    for (Livro livro : livros) {
-
-                        if (livro.titulo.toLowerCase()
-                                .contains(procura.toLowerCase())) {
-
-                            System.out.println(
-                                    livro.mostrarInfo()
-                            );
-
-                            encontrado = true;
+                    for (Livro lv : livros) {
+                        if (lv.titulo.toLowerCase().contains(p.toLowerCase())) {
+                            System.out.println(lv.info());
+                            found = true;
                         }
                     }
 
-                    if (!encontrado) {
-
-                        System.out.println(
-                                "\nLivro não encontrado."
-                        );
+                    if (!found) {
+                        System.out.println("Livro não encontrado!");
                     }
 
                     break;
 
-                // ==================== SAIR ====================
+                // ===== ESTATÍSTICAS =====
+                case 7:
+
+                    int disp = 0, emp = 0;
+
+                    for (Livro lv : livros) {
+                        if (lv.disponivel) disp++;
+                        else emp++;
+                    }
+
+                    System.out.println("\n===== ESTATÍSTICAS =====");
+                    System.out.println("Total livros: " + livros.size());
+                    System.out.println("Disponíveis: " + disp);
+                    System.out.println("Emprestados: " + emp);
+
+                    break;
 
                 case 0:
-
-                    System.out.println(
-                            "\nSistema encerrado."
-                    );
-
+                    System.out.println("Sistema encerrado...");
                     break;
 
                 default:
-
-                    System.out.println(
-                            "\nOpção inválida."
-                    );
+                    System.out.println("Opção inválida!");
             }
 
-        } while (opcao != 0);
+        } while (op != 0);
 
-        entrada.close();
+        sc.close();
     }
 }
